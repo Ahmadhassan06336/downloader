@@ -22,6 +22,10 @@ button:disabled{opacity:.6}
 input,button,a.btn{min-height:3.5rem}
 h1,#result p{overflow-wrap:anywhere}
 @media (max-width:480px){main{padding:2rem 1rem}h1{font-size:clamp(1.6rem,8vw,2.1rem);text-align:center}#result img{width:80%}}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:.7rem;margin-top:.7rem}
+.grid figure{margin:0;display:flex;flex-direction:column}
+#result .grid img{width:100%;aspect-ratio:3/4;object-fit:contain;margin:0;background:var(--card);border-radius:.6rem}
+.grid a.btn{margin-top:.4rem}
 </style>
 </head>
 <body>
@@ -57,8 +61,35 @@ $('go').onclick = async () => {
       a.href = direct ? u : '/api/download?type=' + type + '&u=' + encodeURIComponent(u);
       if (direct) a.target = '_blank';
       $('result').append(a);
+      return a;
     };
-    (d.items || []).forEach(i => add(i.label, i.url, i.type, i.direct));
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+    $('result').append(grid);
+    (d.items || []).forEach(i => {
+      const a = add(i.label, i.url, i.type, i.direct);
+      if (!a || !/photo|image|jpe?g|png|webp/i.test(i.type + ' ' + i.label)) return;
+      const thumb = new Image();
+      thumb.alt = i.label;
+      thumb.loading = 'lazy';
+      thumb.referrerPolicy = 'no-referrer';
+      thumb.onerror = () => {
+        // Direct load blocked: try once through our own server, else keep the labelled button
+        if (!i.direct && !thumb.dataset.retried) {
+          thumb.dataset.retried = '1';
+          thumb.src = a.href;
+        } else {
+          thumb.remove();
+          a.textContent = i.label;
+        }
+      };
+      thumb.src = i.url;
+      a.textContent = 'Download';
+      a.setAttribute('aria-label', i.label);
+      const card = document.createElement('figure');
+      card.append(thumb, a);
+      grid.append(card);
+    });
     add('Download Full HD video', d.hd, 'mp4');
     add('Download normal video', d.sd, 'mp4');
     add('Download MP3', d.music, 'mp3');
