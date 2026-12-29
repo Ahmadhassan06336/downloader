@@ -38,9 +38,13 @@ export default async function handler(req, res) {
       body: new URLSearchParams({ url, hd: '1' })
     });
     const { data } = await r.json();
+    const full = u => (u ? new URL(u, 'https://www.tikwm.com').href : '');
+    if (data?.images?.length) {
+      const items = data.images.map((u, i) => ({ label: `Download photo ${i + 1}`, url: full(u), type: 'jpg' }));
+      return res.json({ title: data.title || 'TikTok photos', cover: full(data.cover), items, music: full(data.music) });
+    }
     if (!data || !(data.hdplay || data.play))
       return res.status(404).json({ error: 'Video not found. Check that the video is public.' });
-    const full = u => (u ? new URL(u, 'https://www.tikwm.com').href : '');
     res.json({
       title: data.title || 'TikTok video',
       cover: full(data.cover),
